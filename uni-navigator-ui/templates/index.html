@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADK Terminal</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;700&display=swap');
+
+        /* === GLOBAL THEME === */
+        :root {
+            --bg-color: #0F0F0F;
+            --header-bg: #0F0F0F;
+            --input-bg: #1E1E1E;
+            --user-bubble: #0056b3;
+            --bot-bubble: #252525;
+            --tool-bg: #FFFFFF;
+            --text-main: #E0E0E0;
+            --accent-green: #69F0AE;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        /* === NAVBAR / HEADER === */
+        .adk-navbar {
+            height: 56px;
+            background: var(--header-bg);
+            border-bottom: 1px solid #2a2a2a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 12px;
+            color: #888;
+            flex-shrink: 0;
+        }
+        .nav-left { display: flex; align-items: center; gap: 24px; }
+        .nav-logo { 
+            color: white; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; 
+            background: #1e1e1e; padding: 4px 8px; border-radius: 4px;
+        }
+        .session-info span { color: #ccc; margin-left: 8px; }
+        
+        .nav-right { display: flex; align-items: center; gap: 16px; }
+        .toggle-switch {
+            background: #0b57d0; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;
+        }
+
+        /* === CHAT AREA === */
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 20px;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px; 
+            
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #chat-container::-webkit-scrollbar { 
+            display: none;
+        }
+
+        /* === MESSAGE BLOCKS === */
+        .msg-block { 
+            display: flex; 
+            gap: 16px; 
+            width: 100%; 
+            opacity: 0; 
+            animation: slideIn 0.2s forwards; 
+        }
+        @keyframes slideIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
+        /* --- USER (RIGHT) --- */
+        .msg-block.user { justify-content: flex-end; }
+        .user-bubble {
+            background-color: var(--user-bubble);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 24px 24px 4px 24px;
+            font-size: 15px;
+            line-height: 1.5;
+            max-width: 600px;
+        }
+        .avatar-user {
+            width: 36px; height: 36px;
+            background: white;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            color: black;
+            flex-shrink: 0;
+        }
+        .avatar-user svg { width: 24px; height: 24px; fill: #000; }
+
+
+        /* --- BOT (LEFT) --- */
+        .msg-block.bot { justify-content: flex-start; align-items: flex-start; }
+        
+        .avatar-bot {
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .avatar-bot svg { width: 36px; height: 36px; }
+
+        .bot-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 700px;
+            align-items: flex-start;
+            width: 100%; /* Ensure content takes width */
+        }
+
+        /* TOOL PILL (White rounded) */
+        .tool-pill {
+            background: white;
+            color: black;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            animation: popIn 0.2s ease-out;
+            margin-bottom: 4px;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .tool-pill .icon { font-size: 14px; }
+        .tool-pill.running .icon { color: #F59E0B; } /* Orange lightning */
+        .tool-pill.done .icon { color: #10B981; }   /* Green check */
+
+        /* BOT TEXT BUBBLE (Dark Grey) */
+        .bot-text {
+            background-color: var(--bot-bubble);
+            color: #E0E0E0 !important;
+            padding: 14px 20px;
+            border-radius: 4px 24px 24px 24px;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-top: 4px;
+            white-space: pre-wrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        
+        .error-text {
+            color: #ff6b6b;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 13px;
+            margin-top: 8px;
+            background: rgba(255,0,0,0.1);
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        /* === TYPING INDICATOR (Buffer Dots) === */
+        .typing-indicator {
+            background-color: var(--bot-bubble);
+            padding: 12px 20px;
+            border-radius: 4px 24px 24px 24px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: fit-content;
+            margin-top: 4px;
+        }
+        .typing-dot {
+            width: 6px; height: 6px;
+            background: #888;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* === INPUT AREA === */
+        .input-area {
+            background: var(--header-bg);
+            border-top: 1px solid #2a2a2a;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .input-wrapper {
+            background: var(--input-bg);
+            border: 1px solid #333;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 800px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: border-color 0.2s;
+        }
+        .input-wrapper:focus-within { border-color: #555; }
+        
+        input[type="text"] {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 15px;
+            width: 100%;
+            padding: 10px 0;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+        }
+        
+        .icon-btn {
+            color: #888;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            padding: 4px;
+            border-radius: 50%;
+        }
+        .icon-btn:hover { color: white; background: #333; }
+
+    </style>
+</head>
+<body>
+
+    <nav class="adk-navbar">
+        <div class="nav-left">
+            <div class="nav-logo">⚡</div>
+            <div class="session-info">SESSION ID <span>{{ session_id }}</span></div>
+            <div class="session-info">USER ID <span>{{ user_id }}</span></div>
+        </div>
+        <div class="nav-right">
+            <div class="toggle-switch">Token Streaming</div>
+            <div>+ New Session</div>
+        </div>
+    </nav>
+
+    <div id="chat-container">
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrapper">
+            <div class="icon-btn" title="Attach">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </div>
+            <input type="text" id="user-input" placeholder="Type a Message..." autocomplete="off">
+            <div class="icon-btn" title="Voice">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <template id="icon-user">
+        <svg viewBox="0 0 24 24" fill="black" width="24" height="24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+    </template>
+    
+    <template id="icon-bot">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="36" height="36" rx="10" fill="#69F0AE"/>
+            <rect x="10" y="10" width="16" height="9" rx="4.5" stroke="black" stroke-width="2.5"/>
+            <circle cx="15" cy="14.5" r="1.5" fill="black"/>
+            <circle cx="21" cy="14.5" r="1.5" fill="black"/>
+            <rect x="10" y="22" width="16" height="5" stroke="black" stroke-width="2.5"/>
+        </svg>
+    </template>
+
+    <script>
+        const sessionId = "{{ session_id }}";
+        const userId = "{{ user_id }}";
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+
+        function getAvatar(type) {
+            const div = document.createElement('div');
+            div.className = `avatar-${type}`;
+            const tpl = document.getElementById(`icon-${type}`);
+            div.innerHTML = tpl.innerHTML;
+            return div;
+        }
+
+        function appendUserMessage(text) {
+            const block = document.createElement('div');
+            block.className = "msg-block user";
+            block.innerHTML = `<div class="user-bubble">${text}</div>`;
+            block.appendChild(getAvatar('user'));
+            chatContainer.appendChild(block);
+            scrollToBottom();
+        }
+
+        function createBotBlock() {
+            const block = document.createElement('div');
+            block.className = "msg-block bot";
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = "bot-content";
+            
+            block.appendChild(getAvatar('bot'));
+            block.appendChild(contentDiv);
+            
+            chatContainer.appendChild(block);
+            scrollToBottom();
+            return contentDiv;
+        }
+
+        function showTyping(container) {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = "typing-indicator";
+            typingDiv.innerHTML = `<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>`;
+            container.appendChild(typingDiv);
+            scrollToBottom();
+            return typingDiv;
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        userInput.addEventListener('keydown', async (e) => {
+            if (e.key === 'Enter' && userInput.value.trim()) {
+                const text = userInput.value.trim();
+                userInput.value = '';
+                
+                appendUserMessage(text);
+
+                let currentBotContent = createBotBlock();
+                let typingIndicator = showTyping(currentBotContent);
+                let currentTextBlock = null; 
+
+                try {
+                    const response = await fetch('/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: text, session_id: sessionId, user_id: userId })
+                    });
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = "";
+                    let firstChunkReceived = false;
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop(); 
+
+                        for (const line of lines) {
+                            if (!line.trim()) continue;
+                            
+                            // Remove initial typing indicator when ANY data arrives
+                            if (!firstChunkReceived) {
+                                if (typingIndicator) { typingIndicator.remove(); typingIndicator = null; }
+                                firstChunkReceived = true;
+                            }
+
+                            try {
+                                const data = JSON.parse(line);
+                                
+                                if (data.type === 'tool_start') {
+                                    const pill = document.createElement('div');
+                                    pill.className = "tool-pill running";
+                                    pill.innerHTML = `<span class="icon">⚡</span> <span>${data.name}</span>`;
+                                    currentBotContent.appendChild(pill);
+                                    currentTextBlock = null; 
+                                }
+                                else if (data.type === 'tool_end') {
+                                    const pills = currentBotContent.querySelectorAll(`.tool-pill.running`);
+                                    if (pills.length > 0) {
+                                        const lastPill = pills[pills.length - 1];
+                                        lastPill.className = "tool-pill done";
+                                        lastPill.innerHTML = `<span class="icon">✔</span> <span>${data.name}</span>`;
+                                    }
+                                    
+                                    // === CRITICAL FIX ===
+                                    // Re-show typing indicator after tool finishes, 
+                                    // because the agent is now generating the text explanation.
+                                    if (!typingIndicator) {
+                                        typingIndicator = showTyping(currentBotContent);
+                                    }
+                                }
+                                else if (data.type === 'text') {
+                                    // Remove the (possibly re-added) typing indicator
+                                    if (typingIndicator) {
+                                        typingIndicator.remove();
+                                        typingIndicator = null;
+                                    }
+
+                                    if (!currentTextBlock) {
+                                        currentTextBlock = document.createElement('div');
+                                        currentTextBlock.className = 'bot-text';
+                                        currentBotContent.appendChild(currentTextBlock);
+                                    }
+                                    currentTextBlock.innerText += data.content; 
+                                }
+                                else if (data.type === 'error') {
+                                    if (typingIndicator) { typingIndicator.remove(); typingIndicator = null; }
+                                    const errDiv = document.createElement('div');
+                                    errDiv.className = "error-text";
+                                    errDiv.innerText = "⚠️ " + data.content;
+                                    currentBotContent.appendChild(errDiv);
+                                }
+                                scrollToBottom();
+                            } catch (e) { console.error(e); }
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                    if (typingIndicator) typingIndicator.remove();
+                    const errDiv = document.createElement('div');
+                    errDiv.className = "error-text";
+                    errDiv.innerText = "❌ Connection Failed";
+                    currentBotContent.appendChild(errDiv);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
