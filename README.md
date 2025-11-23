@@ -9,7 +9,7 @@ A multi-agent AI system designed to help students manage schedules, track emotio
 *   **`calendar_agent/`**: Retrieves schedule and events.
 *   **`planner_agent/`**: Creates study plans based on context.
 *   **`tools/`**: Custom Python tools (Mood logger, Calendar fetcher).
-*   **`uni-navigation-ui/`**: A Flask-based web interface for the agents.
+*   **`uni-navigator-ui/`**: A Flask-based web interface for the agents.
 *   **`main.py`**: CLI entry point.
 
 ## ✅ Prerequisites
@@ -21,22 +21,26 @@ A multi-agent AI system designed to help students manage schedules, track emotio
 
 1.  **Clone the repository**
     ```bash
-    git clone <your-repo-url>
-    cd ai-agents-project
+    git clone https://github.com/MdMujahith/UniNavigator.git
+    cd UniNavigator
     ```
 2.  **Create a Virtual Environment (Recommended):**
     ```bash
     python -m venv venv
+    ```
+    **Activate the Virtual Environment**
+    ```bash
     # Windows:
     venv\Scripts\activate
+
     # Mac/Linux:
     source venv/bin/activate
     ```
-3.  **Install Dependencies:**
+4.  **Install Dependencies:**
     ```bash
     pip install -r requirements.txt
     ```
-4.  **Set up Environment Variables: Create a .env file in the root directory:**
+5.  **Set up Environment Variables: Create a `.env` file in the root directory:**
     ```bash
     GEMINI_API_KEY=your_actual_api_key_here
     ```
@@ -59,7 +63,7 @@ A multi-agent AI system designed to help students manage schedules, track emotio
 
     Run the Flask app as a module (ensures imports work correctly):
     ```bash
-      python -m uni-navigation-ui.app
+      python -m uni-navigator-ui.app
     ```
     **(Note: Ensure you have `__init__.py` files in your folders, or simply run `python uni-navigator-ui/app.py` if your PYTHONPATH is set).**
 
@@ -89,7 +93,7 @@ A multi-agent AI system designed to help students manage schedules, track emotio
 
 ## 🧠 Memory & Storage
 
-The `emotion_checker_agent` saves mood data to `user_memory.json` in the root directory. This acts as a local "User_Emotion" database.
+The `emotion_checker_agent` stores mood data in a `user_memory.json` file at the project root, which serves as a local `User_Emotion` database for development. The `calendar tool` reads from the `sample_calendar.json` file as mock calendar data, which can later be replaced with the `Google Calendar API` for real-time calendar integration.
 
 ## APP UI
 
